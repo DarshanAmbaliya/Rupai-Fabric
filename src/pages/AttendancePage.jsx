@@ -158,6 +158,7 @@ export default function AttendancePage({ currentUser }) {
           if (v === "2P") return acc + 2;
           if (v === "P") return acc + 1;
           if (v === "HP") return acc + 0.5;
+          if (v === "1.5P") return acc + 1.5;
           return acc;
         }, 0);
 
@@ -308,6 +309,7 @@ export default function AttendancePage({ currentUser }) {
     cursor: pointer;
     font-weight: bold;
 }
+.one-and-half-p-bg { background-color: #e67e22; }
 `}
       </style>
       <header className="app-header">
@@ -381,10 +383,11 @@ export default function AttendancePage({ currentUser }) {
                       />
                     </td>}
                   {emp.attendance.map((v, i) => (
-                    <td key={i} style={{ minWidth: '20px' }} className={`att-cell ${v === "2P" ? "double-p-bg" :
+                    <td key={i} style={{ minWidth: '28px' }} className={`att-cell ${v === "2P" ? "double-p-bg" :
                       v === "P" ? "p-bg" :
                         v === "HP" ? "hp-bg" :
-                          v === "A" ? "a-bg" : ""
+                          v === "A" ? "a-bg" : 
+                           v === "1.5P" ? "one-and-half-p-bg" : ""
                       }`}>
                       <select value={v} onChange={e => {
                         const newAtt = [...emp.attendance];
@@ -396,6 +399,7 @@ export default function AttendancePage({ currentUser }) {
                         <option value="2P">2P</option>
                         <option value="HP">HP</option>
                         <option value="A">A</option>
+                        <option value="1.5P">1.5P</option>
                       </select>
                     </td>
                   ))}
