@@ -248,6 +248,42 @@ export default function AttendancePage({ currentUser }) {
     window.print(content)
   };
 
+  const handleOnlineBackup = async () => {
+    try {
+      // 1. Fetch full data from the API
+      const response = await axios.get(API_URL);
+      const backupData = response.data;
+  
+      // 2. Format today's date (DD-MM-YYYY)
+      const now = new Date();
+      const day = String(now.getDate()).padStart(2, '0');
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const year = now.getFullYear();
+      const dateString = `${day}-${month}-${year}`;
+  
+      const fileName = `payroll_backup_${dateString}.json`;
+  
+      // 3. Convert data to Blob and create download URL
+      const jsonString = `data:text/json;charset=utf-8,${encodeURIComponent(
+        JSON.stringify(backupData, null, 2)
+      )}`;
+      
+      const downloadAnchor = document.createElement("a");
+      downloadAnchor.setAttribute("href", jsonString);
+      downloadAnchor.setAttribute("download", fileName);
+      document.body.appendChild(downloadAnchor);
+      
+      // 4. Trigger download and cleanup
+      downloadAnchor.click();
+      downloadAnchor.remove();
+  
+      alert(`Backup downloaded successfully as ${fileName}`);
+    } catch (err) {
+      console.error("Backup failed:", err);
+      alert("Failed to download backup. Please check API connection.");
+    }
+  };
+
   return (
     <div className="container">
       <style>
@@ -262,6 +298,16 @@ export default function AttendancePage({ currentUser }) {
 }
 /* Optional styling class for 2P if you want custom background */
 .double-p-bg { background-color: #9b59b6; }
+.backup-btn {
+  cursor: pointer;
+  background: rgb(2, 132, 199);
+  color: white;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: bold;
+}
 `}
       </style>
       <header className="app-header">
@@ -274,6 +320,7 @@ export default function AttendancePage({ currentUser }) {
             <select value={displayDate.monthName.toLowerCase()} onChange={(e) => handleViewChange("month", e.target.value)}>
               {monthNames.map(m => <option key={m} value={m}>VIEW {m.toUpperCase()}</option>)}
             </select>
+            <button className="backup-btn" onClick={handleOnlineBackup}>Online Backup</button>
           </div>
         </div>
 
