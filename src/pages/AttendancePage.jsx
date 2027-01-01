@@ -101,21 +101,74 @@ export default function AttendancePage({ currentUser }) {
     }
   };
 
-  const handleInitializeMonth = async () => {
-    if (!selectedMonthForNew) return alert("Please select a month!");
+ const handleInitializeMonth = async () => {
+  if (!selectedMonthForNew) {
+    return alert("Please select a month!");
+  }
 
-    const confirmMsg = `Initialize ${selectedMonthForNew.toUpperCase()} ${displayDate.year}? Names carry over, but attendance resets.`;
-    if (!window.confirm(confirmMsg)) return;
+  const newMonthIdx = monthNames.indexOf(
+    selectedMonthForNew.toLowerCase()
+  );
 
-    const newMonthIdx = monthNames.indexOf(selectedMonthForNew.toLowerCase());
-    const newDays = getDaysInMonth(displayDate.year, newMonthIdx);
+  // Determine initialization year
+  let targetYear = displayDate.year;
 
-    const freshData = employees.map(emp => ({
+  // If selected month is earlier than or equal to
+  // currently displayed month, move to next year.
+  if (newMonthIdx <= displayDate.monthIdx) {
+    targetYear += 1;
+  }
+
+  // Previous month of the target month
+  const previousDate = new Date(
+    targetYear,
+    newMonthIdx - 1,
+    1
+  );
+
+  const previousYear = previousDate.getFullYear();
+  const previousMonthName =
+    monthNames[previousDate.getMonth()];
+
+  // Calculate days in target month
+  const newDays = getDaysInMonth(
+    targetYear,
+    newMonthIdx
+  );
+
+  const confirmMsg =
+    `Initialize ${selectedMonthForNew.toUpperCase()} ${targetYear}?\n\n` +
+    `Employees will be carried forward from ${previousMonthName.toUpperCase()} ${previousYear}.\n` +
+    `Attendance and advances will reset.`;
+
+  if (!window.confirm(confirmMsg)) {
+    return;
+  }
+
+  try {
+    // Fetch employee database
+    const res = await axios.get(API_URL);
+
+    // Fetch previous month's employees
+    const previousEmployees =
+      res.data?.[previousYear]?.[previousMonthName] || [];
+
+    if (!previousEmployees.length) {
+      return alert(
+        `No employees found in ${previousMonthName.toUpperCase()} ${previousYear}.`
+      );
+    }
+
+    // Create fresh employee records
+    const freshData = previousEmployees.map(emp => ({
       employeeId: emp.employeeId,
       name: emp.name,
       dailySalary: emp.dailySalary,
+
       attendance: new Array(newDays).fill(""),
+
       advance: [],
+
       totalPresent: 0,
       totalAbsent: 0,
       totalSalary: 0,
@@ -123,27 +176,39 @@ export default function AttendancePage({ currentUser }) {
       finalPay: 0
     }));
 
-    try {
-      await axios.post(API_URL, {
-        year: displayDate.year,
-        month: selectedMonthForNew.toLowerCase(),
-        employees: freshData
-      });
+    // Save target month and year
+    await axios.post(API_URL, {
+      year: targetYear,
+      month: selectedMonthForNew.toLowerCase(),
+      employees: freshData
+    });
 
-      setDisplayDate(prev => ({
-        ...prev,
-        monthName:
-          selectedMonthForNew.charAt(0).toUpperCase() +
-          selectedMonthForNew.slice(1),
-        monthIdx: newMonthIdx
-      }));
+    // Update displayed month and year
+    setDisplayDate({
+      year: targetYear,
+      monthName:
+        selectedMonthForNew.charAt(0).toUpperCase() +
+        selectedMonthForNew.slice(1),
+      monthIdx: newMonthIdx
+    });
 
-      setEmployees(freshData);
-      setSelectedMonthForNew("");
-    } catch (err) {
-      alert("Database error: Could not initialize month.");
-    }
-  };
+    setEmployees(freshData);
+    setSelectedMonthForNew("");
+
+    alert(
+      `${selectedMonthForNew.toUpperCase()} ${targetYear} initialized successfully!\n` +
+      `${freshData.length} employees carried forward from ${previousMonthName.toUpperCase()} ${previousYear}.`
+    );
+
+  } catch (err) {
+    console.error("Month initialization failed:", err);
+
+    alert(
+      err.response?.data?.message ||
+      "Database error: Could not initialize month."
+    );
+  }
+};
 
   const updateField = async (id, field, value) => {
     const updatedList = employees.map(emp => {
